@@ -1,0 +1,11 @@
+employee_id,status,monthly_salary_inr,payslip_month,payslip_ref,fnf_status,fnf_amount_inr
+EMP001,current,52733,2026-11,PAY-DEMO-001,not applicable,0
+EMP002,current,54466,2026-11,PAY-DEMO-002,not applicable,0
+EMP003,current,56199,2026-11,PAY-DEMO-003,not applicable,0
+EMP004,current,57932,2026-11,PAY-DEMO-004,not applicable,0
+EMP005,current,59665,2026-11,PAY-DEMO-005,not applicable,0
+EMP006,current,61398,2026-11,PAY-DEMO-006,not applicable,0
+EMP007,ex,63131,2026-04,PAY-DEMO-007,clearance pending,79743
+EMP008,ex,64864,2026-05,PAY-DEMO-008,approved; payment pending,80992
+EMP009,ex,66597,2026-06,PAY-DEMO-009,paid,82241
+EMP010,ex,68330,2026-07,PAY-DEMO-010,documents pending,83490

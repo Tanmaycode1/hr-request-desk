@@ -1,0 +1,3 @@
+SALARY CERTIFICATE — SYNTHETIC DEMO
+This certifies that {name} ({employee_id}) is employed as {role} in {department} since {joined}. Recorded monthly salary: INR {monthly_salary_inr}.
+Issued only after HR approval.

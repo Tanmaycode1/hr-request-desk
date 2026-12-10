@@ -1,0 +1,3 @@
+RELIEVING LETTER — SYNTHETIC DEMO
+{name} ({employee_id}) served as {role} from {joined} to {exited}. This letter confirms the recorded end of employment.
+Issued only after HR approval.

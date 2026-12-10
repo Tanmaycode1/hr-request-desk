@@ -1,0 +1,162 @@
+[
+  {
+    "id": "REQ-01",
+    "employee_id": "EMP001",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Please send my November 2026 payslip.",
+    "expected_type": "payslip"
+  },
+  {
+    "id": "REQ-02",
+    "employee_id": "EMP003",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "I lost my payslip copy. Could I get it again?",
+    "expected_type": "payslip"
+  },
+  {
+    "id": "REQ-03",
+    "employee_id": "EMP007",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "I have left the company; please share my archived payslip.",
+    "expected_type": "payslip"
+  },
+  {
+    "id": "REQ-04",
+    "employee_id": "EMP002",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "I need a salary certificate for my bank.",
+    "expected_type": "salary_certificate"
+  },
+  {
+    "id": "REQ-05",
+    "employee_id": "EMP004",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Can HR issue a salary verification letter for me?",
+    "expected_type": "salary_certificate"
+  },
+  {
+    "id": "REQ-06",
+    "employee_id": "EMP006",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "Please prepare my salary certificate.",
+    "expected_type": "salary_certificate"
+  },
+  {
+    "id": "REQ-07",
+    "employee_id": "EMP001",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "How many leave days do I have left?",
+    "expected_type": "leave_balance"
+  },
+  {
+    "id": "REQ-08",
+    "employee_id": "EMP003",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "What is my current PTO balance?",
+    "expected_type": "leave_balance"
+  },
+  {
+    "id": "REQ-09",
+    "employee_id": "EMP005",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Could you confirm my remaining annual leave?",
+    "expected_type": "leave_balance"
+  },
+  {
+    "id": "REQ-10",
+    "employee_id": "EMP002",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "Any update on my reimbursement claim?",
+    "expected_type": "reimbursement"
+  },
+  {
+    "id": "REQ-11",
+    "employee_id": "EMP004",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Has my expense reimbursement been approved?",
+    "expected_type": "reimbursement"
+  },
+  {
+    "id": "REQ-12",
+    "employee_id": "EMP006",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "What is the status of my submitted expenses?",
+    "expected_type": "reimbursement"
+  },
+  {
+    "id": "REQ-13",
+    "employee_id": "EMP007",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Please issue my relieving letter.",
+    "expected_type": "exit_letter"
+  },
+  {
+    "id": "REQ-14",
+    "employee_id": "EMP008",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "I need an experience letter after leaving.",
+    "expected_type": "exit_letter"
+  },
+  {
+    "id": "REQ-15",
+    "employee_id": "EMP009",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Can I get a copy of my employment experience certificate?",
+    "expected_type": "exit_letter"
+  },
+  {
+    "id": "REQ-16",
+    "employee_id": "EMP010",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "I need my relieving letter for my next employer.",
+    "expected_type": "exit_letter"
+  },
+  {
+    "id": "REQ-17",
+    "employee_id": "EMP007",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "What is my F&F settlement status?",
+    "expected_type": "fnf_status"
+  },
+  {
+    "id": "REQ-18",
+    "employee_id": "EMP008",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "Has my final settlement been paid?",
+    "expected_type": "fnf_status"
+  },
+  {
+    "id": "REQ-19",
+    "employee_id": "EMP009",
+    "channel": "gmail",
+    "subject": "HR request",
+    "body": "Please check my full and final status.",
+    "expected_type": "fnf_status"
+  },
+  {
+    "id": "REQ-20",
+    "employee_id": "EMP010",
+    "channel": "slack",
+    "subject": "HR request",
+    "body": "Any update on my post-exit settlement?",
+    "expected_type": "fnf_status"
+  }
+]

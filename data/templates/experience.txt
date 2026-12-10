@@ -1,0 +1,3 @@
+EXPERIENCE LETTER — SYNTHETIC DEMO
+{name} ({employee_id}) worked in {department} as {role}, from {joined} to {exited}.
+Issued only after HR approval.

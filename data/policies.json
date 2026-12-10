@@ -1,0 +1,32 @@
+[
+  {
+    "id": "PAY-01",
+    "title": "Payslip copies",
+    "text": "A verified employee or former employee may request their own archived payslip. A missing month must be referred to HR."
+  },
+  {
+    "id": "CERT-01",
+    "title": "Salary certificates",
+    "text": "Salary certificates are available to current employees. HR must review and approve the generated certificate before delivery."
+  },
+  {
+    "id": "LEAVE-01",
+    "title": "Leave balance",
+    "text": "Current employees may view their own recorded leave balance. Former employees should ask HR about leave encashment through final settlement."
+  },
+  {
+    "id": "EXP-01",
+    "title": "Reimbursement status",
+    "text": "Employees may request their own reimbursement status. The desk cannot approve claims, change amounts, or promise a payment date."
+  },
+  {
+    "id": "EXIT-01",
+    "title": "Exit letters",
+    "text": "Relieving and experience letters are available to former employees. Every letter requires human HR approval before delivery."
+  },
+  {
+    "id": "FNF-01",
+    "title": "Final settlement",
+    "text": "Former employees may request their own recorded final-settlement status. This desk does not calculate taxes, run payroll, change salaries, or execute payments."
+  }
+]

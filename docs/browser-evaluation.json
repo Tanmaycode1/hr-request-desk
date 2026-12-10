@@ -1,0 +1,12 @@
+{
+  "mode": "LIVE_GATEWAY_BROWSER_INTEGRATION",
+  "passed": true,
+  "checks": [
+    "Employee request creates SDK approval interruption",
+    "Employee cannot view unpublished draft",
+    "HR sees exact draft and agent activity",
+    "Human approval resumes and delivers to local outbox",
+    "Different employee cannot see case or outbox",
+    "Cross-employee request blocked before model access"
+  ]
+}
