@@ -58,7 +58,7 @@ try:
             headless=True, **({"executable_path": chrome} if Path(chrome).exists() else {})
         )
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
-        page.goto(base)
+        page.goto(base + "/review")
 
         def login(who, password):
             page.locator("#identity").select_option(who)

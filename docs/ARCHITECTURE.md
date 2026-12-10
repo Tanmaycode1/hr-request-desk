@@ -1,33 +1,33 @@
-# Implementation notes
+# Conversational implementation
 
-## Trust boundaries
+`hrdesk/chat.py` is the main agent implementation. `ChatDesk.agent` is an SDK Agent with five `Agent.as_tool()` specialist tools and a requester-scoped document-status tool. This is a manager/subagent conversational architecture, not a form that classifies each submission into a fixed pipeline.
 
-1. The demo login creates a short-lived signed session. The request API derives identity from that session, not from a JSON employee ID or message body.
-2. `World.protect_input` rejects explicit requests for other fixture employees and bulk data. This is defense in depth, not the main authorization boundary.
-3. `World.scoped_record` enforces the capability for the classified request. Agent tools have no owner argument and return only the permitted fields.
-4. Specialist agents propose a plan and exact policy citation; the application renders a deterministic response. The LLM never authors salary amounts or identity values in the deliverable.
-5. The grounding agent checks the rendered response. A negative verdict fails closed for HR attention.
-6. The delivery agent requests the SDK approval tool. The server persists SDK `RunState`; no message is sent.
-7. The HR decision endpoint authenticates the reviewer, atomically claims the pending case, and approves only the server-owned interruption. The delivery tool rechecks the decision, owner, content hash, and output privacy guard.
-8. The outbox is an SQLite simulation with a unique case ID. It is not a real email or Slack sender.
+## Turn lifecycle
 
-## Source map
+1. The authenticated employee owns a generated conversation ID. APIs do not accept a different employee ID, prior model state, or caller-provided history.
+2. SQLite grants one turn a lease. A concurrent turn is rejected; expired leases allow recovery after a crashed process.
+3. The privacy gate screens explicit cross-employee requests. The manager receives final prior messages and the new message.
+4. The manager answers naturally, asks a question, or invokes one or more specialist subagents. Nested runs share the immutable identity values in server-owned context.
+5. Each subagent's tools enforce their record-type allowlist and read only the authenticated employee. The policy subagent reads only the six approved policies.
+6. Formal document requests call the existing document service. That service drafts, reviews, and pauses at a real SDK `needs_approval=True` interruption. The subagent receives a request receipt, not the unapproved letter.
+7. A response editor checks the proposed answer against the requester's canonical fixture, approved policy and current document statuses. Privacy checks run before and after editing. Unsupported notification/external-email claims fail closed.
+8. Only the final employee/assistant messages are stored as next-turn conversation input. Discarded drafts, tool traces and editing prompts are not returned by APIs or replayed as public conversation.
 
-- `domain.py`: typed plans, synthetic connectors, capability firewall, scoped rendering, persistent cases/outbox.
-- `engine.py`: eight SDK agent roles, application routing, input/output checks, persisted human approval and resume.
-- `app.py`: authenticated local demo API; employee views omit drafts, reviewer summaries, and SDK state.
-- `static/index.html`: employee request workspace, HR review queue, workflow events, approved outbox.
-- `evaluate.py`: real-gateway acceptance run, separate from deterministic tests.
-- `tests/fake_model.py`: scripted model only for deterministic tests; never used by normal serving or live evaluation.
+## Modules
 
-## Deliberate limits
+- `chat.py`: conversational manager, five SDK subagents, scoped tools, grounded answer editor, private memory, leases.
+- `engine.py`: internal formal-document drafting/approval service, using SDK interruption and persisted RunState.
+- `domain.py`: synthetic connector fixtures, fixed templates, record firewall, SQLite cases/outbox.
+- `app.py`: signed demo sessions, owner-scoped chat APIs, reviewer APIs.
+- `static/index.html`: primary multi-turn chat UI.
+- `static/review.html`: separate HR approval workspace.
 
-The policy agent currently exposes the defined six-policy fixture, not arbitrary document search. Letter requests use three fixed templates. Model prompts are not a substitute for access controls. The cross-identifier input guard is conservative and may block a harmless request that mentions a colleague. Unsupported requests are queued for human handling rather than automatically answered.
+## Supported limits
 
-A gateway error leaves a failed case with a sanitized error and no delivery. A failed resumed delivery is terminal in the UI to avoid unsafe automatic retries. If a real external transport is later added, implement a durable delivery worker with provider idempotency, reconciliation, expiry, and recovery; do not equate the SQLite simulation with exactly-once remote delivery.
+All connector operations are local simulations; only LLM calls leave the application. Ordinary chat answers are immediate, while documents/outgoing delivery require HR approval. Cross-employee checks are defense in depth; authorization comes from requester-scoped tools and owner-scoped persistence. The finite acceptance suite does not prove universal model groundedness or privacy.
 
-The HTTP server is bound to 127.0.0.1. Synthetic employee login intentionally uses a shared demo password. Replace authentication, employee proofing (especially ex-employees), token storage, audit retention, authorization policies, deployment hardening and observability before any real HR use.
+Model history currently grows with the conversation; there is no automatic compaction. Very long chats may hit the configured model's context limit, in which case the turn fails visibly and the user can start a new conversation. Provider failures do not grant approval or deliver documents. Interrupted document work may require HR attention.
 
-SDK references used for the implementation:
-- https://openai.github.io/openai-agents-python/human_in_the_loop/
-- https://openai.github.io/openai-agents-python/models/
+Before real HR deployment, replace shared synthetic logins with verified identity/OAuth, implement production retention and transport adapters, and add delivery reconciliation. Do not equate an idempotent local outbox with exactly-once real email delivery.
+
+SDK reference: https://openai.github.io/openai-agents-python/tools/#agents-as-tools

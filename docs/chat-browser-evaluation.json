@@ -1,0 +1,13 @@
+{
+  "mode": "LIVE_CLAUDE_CHAT_BROWSER",
+  "passed": true,
+  "checks": [
+    "Conversational reply via leave subagent",
+    "Follow-up retains context",
+    "Switching topics invokes expense subagent",
+    "Reload restores server-side conversation",
+    "Other employee sees no prior conversations",
+    "Cross-employee request blocked",
+    "Separate HR approval desk remains available"
+  ]
+}

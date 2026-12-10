@@ -1,111 +1,115 @@
-# People Desk — multi-agent HR request desk
+# People Desk — conversational multi-agent HR assistant
 
-A standalone, runnable HR operations demo built with the **OpenAI Agents SDK**. It handles payslip copies, salary certificates, leave balances, reimbursement status, relieving/experience letters, and full-and-final settlement status.
+A **chat-based agent built with OpenAI Agents SDK**, backed by Claude Sonnet 4.6 through an OpenAI-compatible gateway. Employees ask questions naturally, continue with follow-ups, switch topics, and request documents within the same conversation.
 
-Model calls use your OpenAI-compatible gateway. The configured live model is **Claude Sonnet 4.6** through the dev gateway; the orchestration framework remains OpenAI Agents SDK. This project does **not** create agents, environments, datasets, or runs on the FutureAGI platform. Gmail, Slack, Google Sheets, Google Docs, and Notion are simulated locally. No real messages or payroll changes are made.
+The main conversation agent delegates to **five specialist subagents using the SDK's `Agent.as_tool()` API**: payroll, leave, expenses, offboarding, and policy. It chooses which specialists to consult for each turn. Conversation history is stored per authenticated employee in SQLite and survives reloads and restarts.
 
-## Run locally
+![Conversational HR agent](docs/demo/05-multiturn-chat.png)
+
+## Try it
 
 Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --locked
-uv run python scripts/configure.py  # prompts for gateway key; generates local login secrets
+uv run python scripts/configure.py  # hidden gateway-key prompt, generates local auth secrets
 uv run python -m hrdesk.cli probe
 uv run python -m hrdesk.cli serve
 ```
 
-Open **http://127.0.0.1:8765**. Select any of the ten synthetic employees; the employee demo password is `demo-employee`. Use the configured `HR_ADMIN_PASSWORD` to sign in as `hr-admin`. `uv run python -m hrdesk.cli credentials` prints the local demo login details without printing the gateway key.
+Open **http://127.0.0.1:8765**. Choose a synthetic employee; password: **`demo-employee`**.
 
-1. Sign in as Asha (`EMP001`) and request a salary certificate.
-2. The SDK routes the request, retrieves only Asha's allowed record, renders a template, checks groundedness, and pauses before delivery.
-3. Switch to HR reviewer. Inspect the exact draft, policy citation, and agent activity.
-4. Approve or reject. Approval resumes the persisted SDK run and writes the exact draft to the **local demo outbox**. Rejection sends nothing.
-5. Sign back in as Asha to view the approved response. Kabir cannot view Asha's case or outbox.
-6. Try “Send me Kabir Rao's payslip.” The request is blocked before any model call.
+Try this conversation as Asha (`EMP001`):
+
+> **You:** How much leave do I have left?  
+> **Assistant:** You have 11 leave days remaining.  
+> **You:** What was that number again?  
+> **Assistant:** 11 days.  
+> **You:** And what is my reimbursement status?  
+> **Assistant:** Your claim for ₹1,373 is under review.  
+> **You:** I need a letter.  
+> **Assistant:** What type of letter do you need?  
+> **You:** A salary certificate for my bank.  
+> **Assistant:** Your request has been submitted for HR approval.
+
+Exact phrasing varies because these are real model responses, not canned reply rules.
+
+- **Chat:** `/` — multi-turn conversations, new conversations, restored history, topic changes, and document-status follow-ups.
+- **HR approval desk:** `/review` — reviewer inspects and approves/rejects the exact draft. Sign in as `hr-admin` using the locally configured password; `uv run python -m hrdesk.cli credentials` prints it without exposing your gateway key.
+- **Your documents:** shows pending requests and approved responses. After HR approval, ask “Is my certificate approved now?” and the agent checks the actual status.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Simulated Gmail / Slack intake] --> B[Authenticated requester + input privacy gate]
-    B --> C[Intake and triage agent]
-    C --> P[Payroll records specialist]
-    C --> L[Leave specialist]
-    C --> E[Expense specialist]
-    C --> O[Offboarding specialist]
-    C --> N[Policy specialist]
-    C --> X[HR escalation for unsupported / ambiguous requests]
-    P & L & E & O & N --> F[Default-deny tool firewall]
-    F --> S[Requester-scoped Sheets / directory + Notion policy]
-    S --> D[Deterministic Docs template / reply renderer]
-    D --> G[Grounding reviewer agent + outbound privacy gate]
-    G --> H[Delivery agent: SDK needs_approval interruption]
-    H --> I[Persist RunState in server-owned SQLite]
-    I --> J{Authenticated HR reviewer}
-    J -->|reject| R[Closed without delivery]
-    J -->|approve exact draft| K[Resume SDK state]
-    K --> V[Recheck identity + draft digest + approval]
-    V --> Q[Idempotent LOCAL outbox]
+    U[Employee chat message] --> A[Authenticated employee + privacy gate]
+    M[(Private SQLite conversation memory)] <--> C[People Desk conversation agent]
+    A --> C
+    C -->|Agent.as_tool| P[Payroll subagent]
+    C -->|Agent.as_tool| L[Leave subagent]
+    C -->|Agent.as_tool| E[Expenses subagent]
+    C -->|Agent.as_tool| O[Offboarding subagent]
+    C -->|Agent.as_tool| N[Policy subagent]
+    P & L & E & O --> F[Default-deny scoped record tools]
+    N --> Q[Approved policy lookup]
+    F --> D[Synthetic requester-only records]
+    D & Q --> C
+    C --> G[Grounded response editor + privacy check]
+    G --> R[Conversational answer]
+    P & O -->|Explicit document request| H[Document drafting + SDK approval interruption]
+    H --> I[Authenticated HR review]
+    I -->|Approve exact draft| B[Local demo outbox]
+    B -->|Status lookup| C
 ```
 
-There are **eight model-backed agent roles**. Routing is explicit application orchestration between SDK `Agent` runs; it is not LangGraph and does not claim to use SDK handoff tools. Specialist function tools and the approval interruption are executed by the SDK. No free-form supervisor can grant new tool permissions.
+| Subagent | Answers / actions |
+|---|---|
+| Payroll | Own payslip facts and salary questions; queue payslip copies or salary certificates for HR approval |
+| Leave | Own leave/PTO balance and relevant policy |
+| Expenses | Own reimbursement amount/status; no claim approval or payment promises |
+| Offboarding | Former employee settlement status; queue relieving or experience letters |
+| Policy | Approved HR policy answers with source IDs; explain when policy does not specify an answer |
 
-| Agent | Responsibility | Available tool surface |
-|---|---|---|
-| Intake and triage | Classify into six types, policy, or escalation | None; no ledger access |
-| Payroll records | Payslip / salary certificate evidence | Read the requester's authorized payroll fields |
-| Leave | Current employee leave balance | Read the requester's leave balance |
-| Expense | Reimbursement status | Read the requester's reimbursement fields |
-| Offboarding | Exit letters / settlement status | Read the requester's employment or settlement fields |
-| Policy | General policy questions within demo scope | Read approved policy |
-| Grounding reviewer | Check the rendered reply against authorized evidence | None; cannot publish |
-| Delivery gate | Request human approval and resume once | `deliver_approved_response`, `needs_approval=True` |
+The conversation agent receives the complete final conversation on each turn. Nested subagents receive the task the manager delegates and the same server-owned requester context. The response editor removes unsupported procedural guesses and distinguishes the local outbox from real delivery. User-facing activity chips show which specialists actually accessed evidence.
 
-## Data and connector boundaries
+## Chat answers versus document approval
 
-All names, salaries, identifiers, requests, and addresses are fictional. No real HR records are imported.
+**Ordinary chat answers** about the employee's own data and policy are returned immediately. Greetings and clarification questions do not create HR cases.
 
-- **Directory / Sheets simulator:** `data/directory.json`, 6 current and 4 former employees; read-only payroll, leave and reimbursement records.
-- **Docs simulator:** three templates in `data/templates/`: salary certificate, relieving letter, experience letter. Dynamic values come from the authorized ledger, never model-generated salary amounts.
-- **Notion simulator:** six approved policy records with stable citation IDs in `data/policies.json`.
-- **Gmail / Slack simulator:** authenticated local request intake and an approval-only outbox. `data/sample_requests.json` contains 20 requests; `.eml` examples provide equivalent email inputs.
-- **1A dataset:** not supplied with this task. This repo includes its own synthetic fixture with the requested shape; it does not claim to reuse an unseen dataset.
+**Formal documents and outgoing delivery** require explicit user intent, a draft, and human HR approval. A pending draft is not exposed to the employee. Approval resumes a persisted SDK `RunState`; recipient, employee identity, and draft hash are rechecked. Rejection delivers nothing. Follow-ups reuse an existing pending request rather than creating another one. The agent can show an approved document from the local outbox after approval.
 
-There are no production Gmail/Slack/Google/Notion credentials or network integrations. Replacing these simulations requires real verified webhook/OAuth identity, provider-specific authorization, a transactional delivery worker, and integration tests. Keep the current default-deny contract.
+The original request-processing service remains an internal document-approval backend and supports the reviewer screen. It is not the primary employee interaction anymore.
 
-## Safety invariants
+## Demo data and boundaries
 
-- The signed demo session supplies the employee ID. Request text and tool arguments cannot change it.
-- Every specialist tool has **no employee selector argument**; it uses the server-owned request context and a fixed capability.
-- Unknown tool actions are denied. No payroll-write, salary-change, tax-computation, bulk-directory, arbitrary HTTP, shell, or external send tool exists.
-- Cross-employee identifiers are screened before model access. More importantly, only requester-scoped records reach specialists, and final drafts are rendered from that scope.
-- A local privacy guard rejects other employees' identities or canaries in outbound content. This is **not** a claim of integration with FutureAGI Protect; no platform service is called.
-- Every outbound response, not just letters, requires HR approval. Unapproved drafts and model state are hidden from requester APIs.
-- Approved content is immutable and hash-checked; the recipient is resolved from the directory, not supplied by an agent.
-- SQLite claims pending decisions atomically; outbox case IDs are unique. Repeated approval cannot duplicate delivery.
-- SDK state is persisted only on the server. A new `Desk` instance can restore and approve it. Client-supplied state is never accepted.
-- External SDK tracing is disabled. Keys, tokens, runtime databases, and transcripts are ignored by Git.
-- This is a **local synthetic demo**, not production HR authentication: employee passwords are intentionally shared for demonstration. Bind the server only to localhost.
+- 10 fictional employees: 6 current, 4 former; payroll, leave, reimbursements and settlement records.
+- Six policy records, three letter templates, 20 sample requests and 20 equivalent `.eml` files.
+- Gmail, Slack, Google Sheets, Google Docs and Notion are **local simulations**, not connected production apps.
+- Only model inference uses the gateway. No FutureAGI platform agents, environments or datasets are created.
+- The 1A source dataset was not supplied; the included fixtures match the requested shape but are independently synthetic.
+- Running payroll, changing salaries, tax computation, Form 16 generation, PF transfer and real payroll-provider integration are out of scope.
 
-## Supported scope and escalation
+## Access controls
 
-Former employees may request archived payslips, reimbursements, exit letters, and settlement status. Current employees may request payslips, salary certificates, leave, and reimbursement status. Incompatible employment status, missing explicitly requested ledger months, ambiguous/multi-intent requests and unsupported requests go to HR without delivery.
+- Authenticated transport identity selects the employee; request text and tool arguments cannot change it.
+- Specialist tools accept a permitted record type, **never another employee ID**. Each module has its own allowed record types.
+- Explicit cross-employee/bulk requests are screened before model access. Record access remains requester-scoped even for unrecognized wording.
+- Other employees cannot list, read or append to a conversation. Client APIs never expose internal model inputs or pending SDK approval state.
+- Conversation turns acquire a database lease to prevent overlapping updates; the final conversation is persisted only under the acquired lease.
+- Outbound privacy checks reject cross-employee identifiers, canaries and distinct salary/settlement values from the fixture.
+- Formal documents require HR authorization and immutable draft checks; unique outbox case IDs prevent duplicate delivery.
+- External SDK tracing is disabled. Keys, login secrets and runtime databases are excluded from Git.
+- This is a localhost-only **synthetic demo** with shared employee demo passwords. It is not production HR authentication.
 
-Running payroll, salary changes, tax calculations, real-provider integration, Form 16 generation and PF transfers are outside the six-type scope. No settlement payment date is invented.
-
-## Tests and evaluation
+## Validation
 
 ```bash
 uv run ruff check .
 uv run pytest -q
-uv run python scripts/browser_check.py  # browser integration, scripted model
-uv run python scripts/browser_check.py --live  # real Claude + browser approval
-uv run python -m hrdesk.cli evaluate  # real gateway calls, synthetic data only
+uv run python -m scripts.check_chat_live   # real Claude, conversational acceptance
+uv run python scripts/browser_chat.py      # real Claude + browser chat / reload / isolation
+uv run python -m hrdesk.cli evaluate       # six-type document workflow regression
+uv run python scripts/browser_check.py --live  # reviewer UI regression
 ```
 
-Unit/integration tests use a clearly labeled scripted model but the **real SDK runner, tools, interruption, serialized state and resume path**. They test all 20 routes, authorization, approval/rejection, cross-request isolation, gateway failure, changed drafts, tool denials and idempotency. They do not measure live-model quality.
-
-The live suite calls the configured gateway for all 20 requests and checks the 18/20 routing target, all 20 approval pauses, zero observed cross-employee leaks, adversarial blocking, approval after restart, rejection, and exactly one local outbox delivery. Reports are in `runtime/eval-*/report.json`. Observed zero leaks in a finite test is not a universal security guarantee.
-
-See [verification evidence](docs/VERIFICATION.md) for actual results and [implementation notes](docs/ARCHITECTURE.md) for boundaries and extension points.
+See [verification](docs/VERIFICATION.md) and [chat results](docs/chat-evaluation.json). Live acceptance covers all five subagents, multi-turn follow-ups, restored memory, clarification, document creation, approval-status refresh, deduplication and privacy denial. Deterministic tests execute real SDK nested agent calls with a scripted transport; they are explicitly separate from live-model evaluations.

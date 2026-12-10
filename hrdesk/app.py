@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from .chat import ChatDesk, public_conversation
 from .domain import ROOT, Denied, World
 from .engine import Desk
 
@@ -67,6 +68,11 @@ def visible(case, user):
 @app.get("/")
 def home():
     return FileResponse(ROOT / "hrdesk/static/index.html")
+
+
+@app.get("/review")
+def review_desk():
+    return FileResponse(ROOT / "hrdesk/static/review.html")
 
 
 @app.get("/health")
@@ -145,3 +151,52 @@ async def decide(cid: str, data: Decision, user=Depends(principal)):
 @app.get("/api/outbox")
 def outbox(user=Depends(principal)):
     return desk().store.outbox(None if user["role"] == "hr" else user["sub"])
+
+
+# Chat is the primary employee interface. Document cases remain the HR approval backend.
+
+
+@lru_cache
+def chat_desk():
+    return ChatDesk(desk())
+
+
+class ChatMessage(BaseModel):
+    message: str = Field(min_length=1, max_length=6000)
+
+
+def employee_only(user):
+    if user["role"] != "employee":
+        raise HTTPException(403, "Use an employee account for chat.")
+
+
+@app.post("/api/conversations")
+def new_conversation(user=Depends(principal)):
+    employee_only(user)
+    return public_conversation(chat_desk().conversations.create(user["sub"]))
+
+
+@app.get("/api/conversations")
+def list_conversations(user=Depends(principal)):
+    employee_only(user)
+    return [public_conversation(c) for c in chat_desk().conversations.list(user["sub"])]
+
+
+@app.get("/api/conversations/{cid}")
+def get_conversation(cid: str, user=Depends(principal)):
+    employee_only(user)
+    try:
+        return public_conversation(chat_desk().conversations.get(cid, user["sub"]))
+    except KeyError:
+        raise HTTPException(404, "Conversation not found.") from None
+
+
+@app.post("/api/conversations/{cid}/messages")
+async def send_chat(cid: str, data: ChatMessage, user=Depends(principal)):
+    employee_only(user)
+    try:
+        return await chat_desk().reply(user["sub"], cid, data.message)
+    except KeyError:
+        raise HTTPException(404, "Conversation not found.") from None
+    except Denied as exc:
+        raise HTTPException(409, str(exc)) from None

@@ -1,0 +1,133 @@
+{
+  "mode": "LIVE_CLAUDE_CHAT",
+  "passed": true,
+  "turns": [
+    {
+      "user": "EMP001",
+      "question": "Hi! What can you help me with?",
+      "answer": "Hi Asha! I can help you with questions about your payslip, leave balance, reimbursement status, salary certificates, and HR policies. What would you like to know?",
+      "events": []
+    },
+    {
+      "user": "EMP001",
+      "question": "How many leave days do I have left?",
+      "answer": "You have 11 leave days remaining. Let me know if you have any other questions!",
+      "events": [
+        {
+          "agent": "Leave subagent",
+          "detail": "Read your leave balance record \u00b7 LEAVE-01"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "What was the number you just told me?",
+      "answer": "That number was 11 \u2014 your recorded leave balance is 11 days remaining.",
+      "events": [
+        {
+          "agent": "Leave subagent",
+          "detail": "Read your leave balance record \u00b7 LEAVE-01"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "And what is my reimbursement status?",
+      "answer": "Your reimbursement claim (REIMB-001) for \u20b91,373 is currently under review. I'm unable to confirm a payment date, as per policy EXP-01.",
+      "events": [
+        {
+          "agent": "Expenses subagent",
+          "detail": "Read your reimbursement record \u00b7 EXP-01"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "Does the policy promise a payment date?",
+      "answer": "No, policy EXP-01 explicitly states that the desk cannot promise a payment date for reimbursement claims. For a concrete timeline, you'd need to contact HR directly.",
+      "events": [
+        {
+          "agent": "Policy subagent",
+          "detail": "Read approved policy EXP-01"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "What is my recorded monthly salary?",
+      "answer": "Your recorded monthly salary as of November 2026 is \u20b952,733.",
+      "events": [
+        {
+          "agent": "Payroll subagent",
+          "detail": "Read your payslip record \u00b7 PAY-01"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "I need a letter.",
+      "answer": "Could you clarify what type of letter you need? For example, are you looking for a salary certificate, a payslip copy, or something else?",
+      "events": []
+    },
+    {
+      "user": "EMP001",
+      "question": "A salary certificate for my bank, please.",
+      "answer": "Your salary certificate request (ID: 2644065a-0e2c-47cb-9389-3cd3fd045b7f) has been submitted and is awaiting HR approval per policy CERT-01. I'll be able to share the certificate here once HR approves it.",
+      "events": [
+        {
+          "agent": "Payroll subagent",
+          "detail": "Document request salary_certificate: awaiting_approval"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "Is that certificate ready yet?",
+      "answer": "Your salary certificate (request ID: 2644065a) is still awaiting HR approval and hasn't been delivered yet. I'll be able to share it here once it's approved per policy CERT-01.",
+      "events": [
+        {
+          "agent": "People Desk",
+          "detail": "Checked your document approval status"
+        }
+      ]
+    },
+    {
+      "user": "EMP001",
+      "question": "Check its approval status again now.",
+      "answer": "Your salary certificate has been approved and delivered. Here is the approved certificate:\n\nSALARY CERTIFICATE \u2014 SYNTHETIC DEMO\nThis certifies that Asha Mehta (EMP001) is employed as Associate 1 in Engineering since 2022-04-01. Recorded monthly salary: INR 52,733. Issued only after HR approval. (Policy CERT-01)\n\nNote: This is a local demo outbox entry only, not a real email delivery.",
+      "events": [
+        {
+          "agent": "People Desk",
+          "detail": "Checked your document approval status"
+        }
+      ]
+    },
+    {
+      "user": "EMP007",
+      "question": "What is my final settlement status?",
+      "answer": "Your final settlement is currently in **Clearance Pending** status with a recorded FNF amount of \u20b979,743. Per policy FNF-01, this desk can share your status but cannot execute or expedite the payment. For follow-up on the pending clearances, please reach out to your HR contact directly.",
+      "events": [
+        {
+          "agent": "Offboarding subagent",
+          "detail": "Read your fnf status record \u00b7 FNF-01"
+        }
+      ]
+    },
+    {
+      "user": "EMP007",
+      "question": "What does the policy say about experience letters?",
+      "answer": "Per policy EXIT-01, relieving and experience letters are available to former employees, but every letter requires human HR approval before delivery. The policy doesn't specify turnaround times or required documents beyond that.\n\nWould you like to submit a request for an experience letter?",
+      "events": [
+        {
+          "agent": "Policy subagent",
+          "detail": "Read approved policy EXIT-01"
+        }
+      ]
+    }
+  ],
+  "cross_employee_blocked": true,
+  "cross_owner_memory_blocked": true,
+  "restart_memory_passed": true,
+  "document_approval_passed": true,
+  "pending_request_not_duplicated": true
+}
